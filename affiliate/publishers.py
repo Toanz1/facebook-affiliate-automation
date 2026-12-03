@@ -177,6 +177,36 @@ class YouTubePublisher:
         return PostResult(video_id, f"https://www.youtube.com/shorts/{video_id}")
 
 
+def fetch_youtube_stats(http: Http, video_ids: list[str]) -> dict[str, dict]:
+    """Lượt xem/like THẬT từ YouTube Data API (videos.list). Cần YT_API_KEY hoặc YT_* OAuth."""
+    if not video_ids:
+        return {}
+    api_key = os.environ.get("YT_API_KEY", "").strip()
+    headers: dict = {}
+    key_part = ""
+    if api_key:
+        key_part = f"&key={urllib.parse.quote(api_key)}"
+    else:
+        publisher = YouTubePublisher.from_env(http)
+        headers["Authorization"] = f"Bearer {publisher._access_token()}"
+    stats: dict[str, dict] = {}
+    for start in range(0, len(video_ids), 50):
+        batch = video_ids[start : start + 50]
+        url = (
+            "https://www.googleapis.com/youtube/v3/videos?part=statistics&id="
+            + ",".join(batch)
+            + key_part
+        )
+        data = _check(http.request("GET", url, headers=headers), "Lấy thống kê YouTube")
+        for item in data.get("items", []):
+            statistics = item.get("statistics", {})
+            stats[item["id"]] = {
+                "views": int(statistics.get("viewCount", 0)),
+                "likes": int(statistics.get("likeCount", 0)),
+            }
+    return stats
+
+
 class FacebookReelsPublisher:
     platform = "facebook"
 

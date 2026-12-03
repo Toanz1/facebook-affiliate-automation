@@ -82,3 +82,20 @@ MAX_PUBLISH_ATTEMPTS = 3
 DEFAULT_PLATFORMS = ["youtube", "facebook", "tiktok"]
 DEFAULT_SLOT_TIMES = ["11:30", "19:30", "21:00"]
 MANUAL_DIR = "manual"
+
+# --- Giai đoạn 4-5: theo dõi, phân tích, báo cáo ---
+METRICS_TAB = "Metrics"
+METRICS_HEADERS = [
+    "date",
+    "product_id",
+    "platform",
+    "views",
+    "likes",
+    "clicks",
+    "orders",
+    "commission_vnd",
+    "source",
+    "collected_at",
+]
+REPORTS_TAB = "Reports"
+REPORTS_HEADERS = ["date", "report_markdown"]
