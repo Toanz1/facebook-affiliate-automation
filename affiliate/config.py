@@ -41,3 +41,21 @@ DEFAULT_DAILY_LIMIT = 5
 
 # Tốc độ đọc tiếng Việt ước lượng (âm tiết/giây) để tính độ dài cảnh.
 SPEECH_SYLLABLES_PER_SECOND = 3.2
+
+# --- Giai đoạn 2: video ---
+VIDEOS_TAB = "Videos"
+VIDEOS_HEADERS = [
+    "product_id",
+    "video_file",
+    "duration",
+    "voice",
+    "real_voice",
+    "background",
+    "status",
+    "created_at",
+]
+STATUS_APPROVED = "APPROVED"  # người dùng tự đặt trong tab Scripts
+STATUS_VIDEO_READY = "VIDEO_READY"
+STATUS_VIDEO_FAILED = "VIDEO_FAILED"
+DEFAULT_VIDEO_LIMIT = 3
+OUTPUT_DIR = "output"

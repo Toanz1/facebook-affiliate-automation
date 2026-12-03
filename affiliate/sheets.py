@@ -24,6 +24,16 @@ class SheetsLike(Protocol):
 
     def append_rows(self, tab: str, rows: list[list]) -> None: ...
 
+    def update_cell(self, tab: str, row: int, header: str, value) -> None: ...
+
+
+def column_letter(number: int) -> str:
+    result = ""
+    while number:
+        number, remainder = divmod(number - 1, 26)
+        result = chr(65 + remainder) + result
+    return result
+
 
 class SheetsClient:
     def __init__(self, sheet_id: str, service=None):
@@ -112,4 +122,16 @@ class SheetsClient:
             valueInputOption="RAW",
             insertDataOption="INSERT_ROWS",
             body={"values": rows},
+        ).execute()
+
+    def update_cell(self, tab: str, row: int, header: str, value) -> None:
+        headers, _ = self.get_records(tab)
+        if header not in headers:
+            raise SheetSchemaError(f"Tab '{tab}' không có cột '{header}'")
+        letter = column_letter(headers.index(header) + 1)
+        self.service.spreadsheets().values().update(
+            spreadsheetId=self.sheet_id,
+            range=f"'{tab}'!{letter}{row}",
+            valueInputOption="RAW",
+            body={"values": [[value]]},
         ).execute()

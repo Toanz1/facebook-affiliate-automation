@@ -2,6 +2,7 @@
 
   python -m affiliate scripts [--limit 5] [--dry-run]   # đọc/ghi Google Sheets
   python -m affiliate preview products.csv [--limit 5]  # chạy thử cục bộ, không cần Google
+  python -m affiliate videos [--limit 3] [--tts edge|silent] [--manual]  # dựng video từ tab Scripts
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import csv
 import json
 import sys
 
-from .config import DEFAULT_DAILY_LIMIT
+from .config import DEFAULT_DAILY_LIMIT, DEFAULT_VIDEO_LIMIT, OUTPUT_DIR
 from .pipeline import RunSummary, plan, run_scripts, to_row
 
 
@@ -58,7 +59,32 @@ def main(argv: list[str] | None = None) -> int:
     preview.add_argument("csv_path")
     preview.add_argument("--limit", type=int, default=DEFAULT_DAILY_LIMIT)
 
+    videos = sub.add_parser("videos", help="dựng video 9:16 từ tab Scripts, ghi tab Videos")
+    videos.add_argument("--limit", type=int, default=DEFAULT_VIDEO_LIMIT)
+    videos.add_argument("--tts", choices=["edge", "silent"], default="edge")
+    videos.add_argument("--out", default=OUTPUT_DIR)
+    videos.add_argument(
+        "--manual", action="store_true", help="chỉ dựng dòng APPROVED, bỏ qua SCRIPT_DRAFT"
+    )
+
     args = parser.parse_args(argv)
+
+    if args.command == "videos":
+        from .sheets import SheetsClient
+        from .tts import get_provider
+        from .videos import run_videos
+
+        result = run_videos(
+            SheetsClient.from_env(),
+            get_provider(args.tts),
+            out_dir=args.out,
+            limit=args.limit,
+            auto=not args.manual,
+        )
+        print(f"Đã dựng {result.built} video, bỏ qua {result.skipped_needs_review} kịch bản cần duyệt.")
+        for product_id, error in result.failed:
+            print(f"::warning::Video {product_id} lỗi: {error}")
+        return 1 if result.failed and not result.built else 0
 
     if args.command == "scripts":
         from .sheets import SheetsClient
