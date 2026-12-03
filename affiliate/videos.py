@@ -36,6 +36,21 @@ from .video import build_video
 RETRY_STATUSES = {STATUS_VIDEO_FAILED}
 
 
+def render_for_record(record: dict, product_record: dict, tts: TTS, out_dir: Path):
+    """Dựng video cho một dòng Scripts. Dùng chung cho bước dựng và bước đăng (dựng lại khi thiếu file)."""
+    product_id = str(record.get("product_id", "")).strip()
+    scenes = json.loads(record.get("scenes_json") or "[]")
+    media = fetch_media(product_record, Path(out_dir) / ".media" / product_id)
+    return build_video(
+        product_id=product_id,
+        title=short_name(str(record.get("product_name", ""))),
+        scenes=scenes,
+        tts=tts,
+        out_path=Path(out_dir) / f"{product_id}.mp4",
+        media=media,
+    )
+
+
 @dataclass
 class VideoRunSummary:
     built: int = 0
@@ -84,17 +99,7 @@ def run_videos(
         product_id = str(record.get("product_id", "")).strip()
         row = int(record["_row"])
         try:
-            scenes = json.loads(record.get("scenes_json") or "[]")
-            product_record = product_by_id.get(product_id, {})
-            media = fetch_media(product_record, out_dir / ".media" / product_id)
-            video = build_video(
-                product_id=product_id,
-                title=short_name(str(record.get("product_name", ""))),
-                scenes=scenes,
-                tts=tts,
-                out_path=out_dir / f"{product_id}.mp4",
-                media=media,
-            )
+            video = render_for_record(record, product_by_id.get(product_id, {}), tts, out_dir)
         except Exception as exc:  # noqa: BLE001 - một video lỗi không làm hỏng cả lượt
             summary.failed.append((product_id, str(exc)[:300]))
             sheets.update_cell(SCRIPTS_TAB, row, "status", STATUS_VIDEO_FAILED)

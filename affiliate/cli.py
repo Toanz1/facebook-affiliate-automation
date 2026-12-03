@@ -3,6 +3,8 @@
   python -m affiliate scripts [--limit 5] [--dry-run]   # đọc/ghi Google Sheets
   python -m affiliate preview products.csv [--limit 5]  # chạy thử cục bộ, không cần Google
   python -m affiliate videos [--limit 3] [--tts edge|silent] [--manual]  # dựng video từ tab Scripts
+  python -m affiliate schedule                           # lập lịch đăng cho video đã dựng
+  python -m affiliate publish [--tts edge]               # đăng các bài đã đến giờ
 """
 
 from __future__ import annotations
@@ -67,7 +69,54 @@ def main(argv: list[str] | None = None) -> int:
         "--manual", action="store_true", help="chỉ dựng dòng APPROVED, bỏ qua SCRIPT_DRAFT"
     )
 
+    sub.add_parser("schedule", help="lập lịch đăng vào tab Schedule")
+    publish = sub.add_parser("publish", help="đăng các bài đã đến giờ")
+    publish.add_argument("--tts", choices=["edge", "silent"], default="edge")
+    publish.add_argument("--out", default=OUTPUT_DIR)
+    publish.add_argument("--dry-run", action="store_true")
+
     args = parser.parse_args(argv)
+
+    if args.command == "schedule":
+        import os
+        from datetime import datetime, timedelta, timezone
+
+        from .config import DEFAULT_PLATFORMS, DEFAULT_SLOT_TIMES, VN_UTC_OFFSET_HOURS
+        from .schedule import run_schedule
+        from .sheets import SheetsClient
+
+        platforms = os.environ.get("PLATFORMS", ",".join(DEFAULT_PLATFORMS)).split(",")
+        slots = os.environ.get("SLOT_TIMES", ",".join(DEFAULT_SLOT_TIMES)).split(",")
+        now = datetime.now(timezone(timedelta(hours=VN_UTC_OFFSET_HOURS)))
+        count = run_schedule(SheetsClient.from_env(), now, platforms, slots)
+        print(f"Đã lập lịch {count} bài đăng.")
+        return 0
+
+    if args.command == "publish":
+        import os
+
+        from .config import DEFAULT_PLATFORMS
+        from .publish import run_publish
+        from .publishers import build_publishers
+        from .sheets import SheetsClient
+        from .tts import get_provider
+
+        platforms = [p.strip() for p in os.environ.get("PLATFORMS", ",".join(DEFAULT_PLATFORMS)).split(",")]
+        publishers, unavailable = build_publishers(platforms)
+        for platform, reason in unavailable.items():
+            print(f"::notice::{platform}: {reason}")
+        result = run_publish(
+            SheetsClient.from_env(),
+            get_provider(args.tts),
+            publishers,
+            unavailable,
+            out_dir=args.out,
+            dry_run=args.dry_run,
+        )
+        print(f"Đã đăng {result.published}, gói đăng tay {result.manual}, lỗi {len(result.failed)}.")
+        for product_id, platform, error in result.failed:
+            print(f"::error::{platform}/{product_id}: {error}")
+        return 1 if result.failed and not (result.published or result.manual) else 0
 
     if args.command == "videos":
         from .sheets import SheetsClient

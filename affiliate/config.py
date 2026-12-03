@@ -59,3 +59,26 @@ STATUS_VIDEO_READY = "VIDEO_READY"
 STATUS_VIDEO_FAILED = "VIDEO_FAILED"
 DEFAULT_VIDEO_LIMIT = 3
 OUTPUT_DIR = "output"
+
+# --- Giai đoạn 3: lịch đăng và đăng bài ---
+SCHEDULE_TAB = "Schedule"
+SCHEDULE_HEADERS = [
+    "product_id",
+    "platform",
+    "scheduled_at",
+    "status",
+    "attempts",
+    "post_id",
+    "post_url",
+    "error",
+    "updated_at",
+]
+STATUS_PLANNED = "PLANNED"
+STATUS_PUBLISHING = "PUBLISHING"  # đã nhận việc; nếu treo ở đây, kiểm tra tay để tránh đăng trùng
+STATUS_PUBLISHED = "PUBLISHED"
+STATUS_FAILED = "FAILED"
+STATUS_MANUAL = "MANUAL_REQUIRED"
+MAX_PUBLISH_ATTEMPTS = 3
+DEFAULT_PLATFORMS = ["youtube", "facebook", "tiktok"]
+DEFAULT_SLOT_TIMES = ["11:30", "19:30", "21:00"]
+MANUAL_DIR = "manual"
